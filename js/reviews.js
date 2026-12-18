@@ -45,7 +45,6 @@
           <div class="review-card-top">
             <div>
               <div class="review-author-name">${escapeHtml(rev.name)}</div>
-              <div class="review-author-contact">${escapeHtml(rev.contact || "@verified")}</div>
             </div>
             <div class="review-stars">${starsStr}</div>
           </div>
@@ -142,7 +141,8 @@
           status: "approved"
         };
 
-        allReviews.unshift(newReview);
+        const { contact: privateContact, ...publicReview } = newReview;
+        allReviews.unshift(publicReview);
         try {
           localStorage.setItem("native_reviews", JSON.stringify(allReviews));
         } catch (e) {}
@@ -188,7 +188,13 @@
     // Load initial reviews from localStorage or data/reviews.json
     try {
       const saved = localStorage.getItem("native_reviews");
-      if (saved) allReviews = JSON.parse(saved);
+      if (saved) {
+        const cached = JSON.parse(saved);
+        if (Array.isArray(cached)) {
+          allReviews = cached.filter(item => item && typeof item === "object").map(({contact, ...item}) => item);
+          localStorage.setItem("native_reviews", JSON.stringify(allReviews));
+        }
+      }
     } catch (e) {}
 
     if (allReviews && allReviews.length > 0) {

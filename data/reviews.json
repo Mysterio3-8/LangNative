@@ -2,7 +2,6 @@
   {
     "id": "rev_001",
     "name": "Артём Кузнецов",
-    "contact": "@artem_kzn",
     "course": "english",
     "course_title": "NATIVE English",
     "rating": 5,
@@ -14,7 +13,6 @@
   {
     "id": "rev_002",
     "name": "Дарья Мельникова",
-    "contact": "vk.com/daria_m",
     "course": "chinese",
     "course_title": "NATIVE Chinese",
     "rating": 5,
@@ -26,7 +24,6 @@
   {
     "id": "rev_003",
     "name": "Евгений Соколов",
-    "contact": "@esokolov_dev",
     "course": "spanish",
     "course_title": "NATIVE Spanish (Практический испанский)",
     "rating": 5,
