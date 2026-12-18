@@ -270,7 +270,8 @@ class ReviewSubmitRequest(BaseModel):
 async def get_reviews(all_status: bool = False):
     """
     Получение списка отзывов.
-    По умолчанию отдаёт ТОЛЬКО одобренные автомодерацией отзывы ('approved').
+    Публичный ответ содержит только разрешённые поля одобренных отзывов.
+    Аргумент all_status сохранён для совместимости, но не раскрывает закрытые записи.
     """
     import json
     reviews_file = Path(__file__).resolve().parent / "data" / "reviews.json"
@@ -278,9 +279,13 @@ async def get_reviews(all_status: bool = False):
         return []
     try:
         data = json.loads(reviews_file.read_text(encoding="utf-8"))
-        if all_status:
-            return data
-        return [r for r in data if r.get("status") == "approved"]
+        fields = ("id", "name", "author", "city", "course", "course_title", "rating", "date", "text", "status", "verified", "verified_buyer")
+        if not isinstance(data, list):
+            return []
+        return [
+            {key: row[key] for key in fields if key in row}
+            for row in data if isinstance(row, dict) and row.get("status") == "approved"
+        ]
     except Exception:
         return []
 
@@ -298,20 +303,19 @@ async def submit_review(req: ReviewSubmitRequest):
     review_obj = {
         "id": f"rev_{uuid.uuid4().hex[:8]}",
         "name": req.name,
-        "contact": req.contact or "@student",
         "course": req.course,
         "course_title": req.course_title,
         "rating": req.rating,
         "text": req.text,
         "date": datetime.now(timezone.utc).strftime("%d.%m.%Y"),
-        "verified_buyer": True,
+        "verified_buyer": False,
     }
 
     moderated = save_review(review_obj)
     return {
         "verdict": moderated["status"],
         "reason": moderated.get("moderation_reason", ""),
-        "review": moderated,
+        "review": {key: moderated[key] for key in ("id", "name", "course", "course_title", "rating", "date", "text", "status") if key in moderated},
     }
 
 

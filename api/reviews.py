@@ -26,6 +26,7 @@ class handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -47,7 +48,12 @@ class handler(BaseHTTPRequestHandler):
         except Exception:
             reviews = []
 
-        self._send_json(200, reviews)
+        fields = ("id", "name", "author", "city", "course", "course_title", "rating", "date", "text", "status", "verified", "verified_buyer")
+        published = [
+            {key: row[key] for key in fields if key in row}
+            for row in reviews if isinstance(row, dict) and row.get("status", "approved") == "approved"
+        ] if isinstance(reviews, list) else []
+        return self._send_json(200, published)
 
     def do_POST(self):
         client_ip = self.headers.get("x-forwarded-for", "").split(",")[0].strip() or self.client_address[0]
@@ -60,7 +66,7 @@ class handler(BaseHTTPRequestHandler):
 
         try:
             content_length = int(self.headers.get("Content-Length", 0))
-            if content_length > 4096:
+            if not 0 < content_length <= 4096:
                 return self._send_json(400, {"error": "Текст отзыва слишком длинный"})
 
             body = self.rfile.read(content_length)
@@ -87,7 +93,7 @@ class handler(BaseHTTPRequestHandler):
                 "rating": rating,
                 "text": text,
                 "date": time.strftime("%d.%m.%Y"),
-                "verified": True
+                "verified": False
             }
 
             reviews = []

@@ -99,3 +99,30 @@ courses_site/
 └── assets/
     └── branding/         # Фирменные аватары курсов и логотип проекта
 ```
+
+
+### Настройка серверного входа администратора
+
+Серверный вход включается только при наличии `ADMIN_PASSWORD_VERIFIER` и
+`ADMIN_SESSION_SECRET` в настройках хостинга. Без них API входа вернёт 503;
+публичный сайт и оплата работают как раньше. Для развёртывания создайте новый
+пароль (16–256 символов) и независимый ключ. Запустите в приватной консоли,
+не сохраняйте вывод в Git или в чате:
+
+```python
+import getpass
+import hashlib
+import secrets
+
+password = getpass.getpass("Новый пароль: ")
+if not 16 <= len(password) <= 256:
+    raise SystemExit("Требуется 16–256 символов")
+salt = secrets.token_bytes(16)
+digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 600_000)
+print("ADMIN_PASSWORD_VERIFIER=" + salt.hex() + "$" + digest.hex())
+print("ADMIN_SESSION_SECRET=" + secrets.token_hex(32))
+```
+
+Существующая статическая панель не является границей доступа к серверным данным.
+Не размещайте в статической сборке заказы, контакты, ключи, закрытые ссылки
+или другую приватную информацию.
